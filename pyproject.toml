@@ -1,0 +1,58 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "NR-CFM"
+version = "1.0"
+description = "Noise-Robust Conditional Flow Matching: Posterior-Mean Generation from Noisy Datasets"
+readme = "README.md"
+authors = [
+    { name = "Gabriel della Maggiora Valdes", email = "g.della-maggiora-valdes@hzdr.de" },
+    { name = "Adrian Urbański", email = "a.urbanski@hzdr.de" },
+    { name = "Artur Yakimovich", email = "a.yakimovich@hzdr.de" },
+]
+license = "MIT"
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
+requires-python = "~= 3.12"
+classifiers = [
+    "Environment :: GPU :: NVIDIA CUDA",
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+]
+
+# fiddle installation will try to compile libcst with rust, if rust compiler is unavailable
+# libcst can be installed from conda-forge first
+# micromamba install -c conda-forge libcst
+dependencies = [
+    "torch",
+    "torchvision",
+    "lightning",
+    "click",
+    "wandb==0.23",
+    "fiddle",
+    "scipy",
+    "torchdiffeq",
+    "pot",
+    "clean-fid",
+    "optuna",
+    "matplotlib",
+    "h5py",
+]
+
+[project.optional-dependencies]
+mri = ["scikit-image"]  # MRI evaluation metrics
+lsun = ["lmdb", "huggingface_hub"]  # LSUN download script
+
+# mypy
+[[tool.mypy.overrides]]
+module = ["fiddle.*"]
+follow_untyped_imports = true
+ignore_missing_imports = true
+
+# Build configuration
+[tool.hatch.build.targets.wheel]
+packages = ["src"]
+
+[tool.hatch.metadata]
+allow-direct-references = true

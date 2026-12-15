@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Noise-Robust Conditional Flow Matching: Posterior-Mean Generation from Noisy Datasets</title>
+<meta name="description" content="NR-CFM is a conditional flow-matching model that learns from one noisy observation per image and generates samples that approximate the clean-data distribution.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Noise-Robust Conditional Flow Matching">
+<meta property="og:description" content="A conditional flow-matching model that learns from one noisy observation per image and generates samples that approximate the clean-data distribution.">
+<style>
+  :root {
+    --text: #1a1a1a;
+    --muted: #5f6368;
+    --rule: #e0e0e0;
+    --accent: #1f4e8c;
+    --bg: #ffffff;
+    --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 3.5rem; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 17px/1.65 Georgia, "Times New Roman", serif;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  /* Sticky section navigation */
+  .topnav {
+    position: sticky; top: 0; z-index: 5;
+    background: rgba(255, 255, 255, 0.95); border-bottom: 1px solid var(--rule);
+    font-family: var(--sans); font-size: 0.9rem;
+  }
+  .topnav ul {
+    list-style: none; margin: 0 auto; padding: 0.6rem 1.5rem;
+    max-width: 1000px; display: flex; flex-wrap: wrap; gap: 0.4rem 1.4rem; justify-content: center;
+  }
+
+  main { max-width: 1000px; margin: 0 auto; padding: 2.5rem 1.5rem 4rem; }
+  .prose { max-width: 760px; margin-left: auto; margin-right: auto; }
+
+  header { text-align: center; margin-bottom: 2rem; }
+  h1 { font-size: 2.1rem; line-height: 1.25; margin: 0 0 1.2rem; font-weight: normal; }
+  h1 .sub { display: block; font-size: 1.35rem; color: var(--muted); margin-top: 0.35rem; }
+  .authors { font-size: 1.15rem; margin: 0 0 0.6rem; }
+  .authors span { white-space: nowrap; margin: 0 0.5rem; }
+  .affiliations, .notes {
+    font-family: var(--sans); font-size: 0.85rem; color: var(--muted); margin: 0 auto 0.3rem; max-width: 820px;
+  }
+  .affiliations span { display: inline-block; margin: 0 0.5rem; }
+  sup { font-size: 0.7em; line-height: 0; }
+
+  .buttons { display: flex; justify-content: center; gap: 0.75rem; margin: 1.5rem 0 0; flex-wrap: wrap; }
+  .button {
+    font-family: var(--sans); font-size: 0.95rem; color: #fff; background: #2b2b2b;
+    padding: 0.5rem 1.1rem; border-radius: 999px;
+  }
+  .button:hover { background: #444; text-decoration: none; }
+
+  h2 {
+    font-size: 1.5rem; font-weight: normal; text-align: center;
+    margin: 3.5rem 0 1.25rem;
+  }
+  figure { margin: 2rem 0; }
+  figure img { display: block; width: 100%; height: auto; }
+  figcaption {
+    margin: 0.7rem auto 0; max-width: 760px;
+    font-size: 0.92rem; color: #333;
+  }
+  figure > a { display: block; cursor: zoom-in; }
+
+  .appendix-card {
+    display: grid; grid-template-columns: 1fr 1.3fr; gap: 1.5rem; align-items: center;
+    border: 1px solid var(--rule); border-radius: 8px; padding: 1.25rem; margin: 1.5rem 0;
+  }
+  .appendix-card img { width: 100%; height: auto; display: block; }
+  .appendix-card h3 { margin: 0 0 0.4rem; font-size: 1.15rem; font-weight: normal; }
+  .appendix-card p { margin: 0 0 0.8rem; font-size: 0.95rem; }
+
+  .ack { font-size: 0.9rem; color: #333; }
+
+  footer {
+    margin-top: 4rem; padding-top: 1rem; border-top: 1px solid var(--rule);
+    color: var(--muted); font-size: 0.9rem; text-align: center;
+  }
+
+  /* Full-size viewer */
+  #viewer {
+    position: fixed; inset: 0; z-index: 10;
+    display: flex; flex-direction: column;
+    background: rgba(12, 12, 12, 0.96); color: #eee;
+  }
+  #viewer[hidden] { display: none; }
+  #viewer .bar {
+    display: flex; align-items: center; gap: 1rem;
+    padding: 0.75rem 1rem; flex: none;
+    font-family: var(--sans); font-size: 0.95rem;
+  }
+  #viewer-caption { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #viewer-back {
+    font: inherit; color: #fff; cursor: pointer; flex: none;
+    background: #2b2b2b; border: 1px solid #555; border-radius: 6px;
+    padding: 0.45rem 0.9rem;
+  }
+  #viewer-back:hover, #viewer-back:focus-visible { background: #3a3a3a; border-color: #888; }
+  #viewer .stage { flex: 1; overflow: auto; display: flex; padding: 0 1rem 1rem; }
+  #viewer img { margin: auto; max-width: 100%; max-height: 100%; height: auto; background: #fff; }
+  body.viewing { overflow: hidden; }
+
+  @media (max-width: 640px) {
+    body { font-size: 16px; }
+    h1 { font-size: 1.6rem; }
+    h1 .sub { font-size: 1.1rem; }
+    .appendix-card { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="topnav" aria-label="Sections">
+  <ul>
+    <li><a href="#abstract">Abstract</a></li>
+    <li><a href="#appendix">Online appendix</a></li>
+  </ul>
+</nav>
+
+<main>
+
+<header>
+  <h1>Noise-Robust Conditional Flow Matching<span class="sub">Posterior-Mean Generation from Noisy Datasets</span></h1>
+  <p class="authors">
+    <span>Adrian Urbański<sup>1,2,3,*</sup></span>
+    <span>Gabriel della Maggiora<sup>1,2,4,*</sup></span>
+    <span>Artur Yakimovich<sup>1,2,3,5,†</sup></span>
+  </p>
+  <p class="affiliations">
+    <span><sup>1</sup>Center for Advanced Systems Understanding (CASUS), Görlitz, Germany</span>
+    <span><sup>2</sup>Helmholtz-Zentrum Dresden-Rossendorf (HZDR), Dresden, Germany</span>
+    <span><sup>3</sup>Institute of Computer Science, University of Wrocław, Poland</span>
+    <span><sup>4</sup>School of Computation, Information and Technology, Technical University of Munich, Germany</span>
+    <span><sup>5</sup>Cluster of Excellence Physics of Life, TU Dresden, Germany</span>
+  </p>
+  <p class="notes"><sup>*</sup>Equal contribution &nbsp; <sup>†</sup>Corresponding author</p>
+  <div class="buttons">
+    <a class="button" href="samples.html">Generated samples</a>
+  </div>
+</header>
+
+<figure id="fig-main">
+  <a href="images/figures/main_figure.jpg"><img src="images/figures/main_figure.jpg" alt="Noisy CelebA-HQ and LSUN Bedroom training images next to clean-looking NR-CFM samples from models trained on them"></a>
+  <figcaption>
+    Unconditional generation from corrupted training observations with NR-CFM.
+    The left panels show training images corrupted with additive Gaussian noise and Brown Gaussian noise.
+    The right panels show samples from models trained on them.
+    Training uses only the corrupted images and their known corruption model.
+  </figcaption>
+</figure>
+
+<section id="abstract" class="prose">
+  <h2>Abstract</h2>
+  <p>
+    Generative models learn the statistical properties of their training data, so high-quality generation
+    depends on clean and representative datasets.
+    In scientific imaging, acquisition often yields noisy measurements, while collecting clean references can
+    be costly, impractical or even unattainable.
+    Training directly on these measurements results in a model that reproduces the corrupted data.
+    This can be mitigated by learning to generate denoised samples directly from the noisy data.
+    Conditional flow matching (CFM) combines a simple regression objective with stable training, efficient
+    sampling, and strong image-generation performance, making it a natural framework for this setting.
+    We introduce Noise-Robust Conditional Flow Matching (NR-CFM), a generative model that learns from one
+    corrupted observation per image.
+    NR-CFM maps states of the learned noisy flow to the posterior mean of the clean endpoint, so its samples
+    follow a posterior-mean distribution that approximates the clean-data distribution.
+    This posterior-mean correction is available in closed form for additive white Gaussian noise and is
+    learned from data for general Gaussian corruptions with more complex covariance structure.
+    Across the evaluated corruption settings, NR-CFM outperforms NR-GAN in most cases and remains competitive
+    with Ambient Diffusion in the high-noise regime.
+    As a real-life application, we apply NR-CFM to single-coil MRI reconstruction on fastMRI, where it
+    visibly removes the noise present in the acquisitions, for which no clean images exist.
+  </p>
+</section>
+
+<section id="appendix">
+  <h2>Online Appendix</h2>
+  <div class="appendix-card">
+    <a href="samples.html"><img src="images/thumbs/cifar_G.jpg" loading="lazy" alt="Preview of the generated-samples appendix: CIFAR-10 under Brown Gaussian noise"></a>
+    <div>
+      <h3>Online Appendix 1: Generated Samples</h3>
+      <p>
+        Four rows of NR-CFM samples for every dataset and corruption setting, next to corrupted training
+        images. This extends Appendix F of the paper, which shows the first row of each grid.
+      </p>
+      <a class="button" href="samples.html">View the samples</a>
+    </div>
+  </div>
+</section>
+
+<section id="acknowledgements" class="prose ack">
+  <h2>Acknowledgements</h2>
+  <p>
+    This work was partially funded by the Center for Advanced Systems Understanding (CASUS) which is financed by
+    Germany’s Federal Ministry of Research, Technology and Space (BMFTR) and by the Saxon Ministry for Science,
+    Culture, and Tourism (SMWK) with tax funds based on the budget approved by the Saxon State Parliament.
+    AU and AY were supported by the Helmholtz Association Initiative and Networking Fund in the frame of
+    Helmholtz AI within the project “tomoCAT”.
+    Furthermore, AY was supported by the Helmholtz Foundation Model Initiative within the project “PROFOUND”.
+    The authors gratefully acknowledge the Gauss Centre for Supercomputing e.V.
+    (<a href="https://www.gauss-centre.eu">www.gauss-centre.eu</a>) for funding this project by providing
+    computing time through the John von Neumann Institute for Computing (NIC) on the GCS Supercomputer JUWELS
+    at Jülich Supercomputing Centre (JSC).
+  </p>
+</section>
+
+<footer>
+  Noise-Robust Conditional Flow Matching: Posterior-Mean Generation from Noisy Datasets.
+</footer>
+
+</main>
+
+<div id="viewer" hidden role="dialog" aria-modal="true" aria-labelledby="viewer-caption">
+  <div class="bar">
+    <button id="viewer-back" type="button">&larr; Back</button>
+    <span id="viewer-caption"></span>
+  </div>
+  <div class="stage"><img id="viewer-img" alt=""></div>
+</div>
+
+<script>
+(function () {
+  var viewer = document.getElementById('viewer');
+  var img = document.getElementById('viewer-img');
+  var caption = document.getElementById('viewer-caption');
+  var back = document.getElementById('viewer-back');
+  var opener = null;
+
+  function show(link) {
+    var cap = link.closest('figure').querySelector('figcaption');
+    img.src = link.getAttribute('href');
+    img.alt = link.querySelector('img').alt;
+    caption.textContent = cap ? cap.textContent.trim().split('\n')[0].trim() : '';
+    opener = link;
+    viewer.hidden = false;
+    document.body.classList.add('viewing');
+    back.focus();
+  }
+
+  function hide() {
+    viewer.hidden = true;
+    document.body.classList.remove('viewing');
+    img.removeAttribute('src');
+    if (opener) opener.focus();
+  }
+
+  // Each opening adds a history entry, so the browser's Back button closes the viewer too.
+  function close() {
+    if (history.state && history.state.viewer) history.back(); else hide();
+  }
+
+  document.querySelectorAll('figure > a').forEach(function (link) {
+    link.addEventListener('click', function (e) {
+      if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
+      e.preventDefault();
+      history.pushState({ viewer: true }, '');
+      show(link);
+    });
+  });
+
+  back.addEventListener('click', close);
+  viewer.addEventListener('click', function (e) {
+    if (e.target === viewer || e.target.classList.contains('stage')) close();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !viewer.hidden) close();
+  });
+  window.addEventListener('popstate', function () {
+    if (!viewer.hidden) hide();
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Editors
+.idea/
+.vscode/
+.claude/
+
+# Data, checkpoints and run outputs
+/data
+/logs/
+/outputs/
+/checkpoints/
+/montages/
+/slurm_outputs/
+/wandb/
+*.ckpt
+*.pt
+*.h5
+*.hdf5
+*.npz
